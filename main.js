@@ -6,8 +6,6 @@ const calmo = matchMedia("(prefers-reduced-motion:reduce)").matches;
 document.documentElement.classList.add("js");
 const zap = (a) => { a.href = ZAP ? `https://wa.me/${ZAP}?text=${encodeURIComponent(a.dataset.zap)}` : INSTA; a.target = "_blank"; a.rel = "noopener"; };
 $$("[data-zap]").forEach(zap);
-if (!ZAP) $("#enviar").textContent = "Combinar no Instagram";
-
 /* semana (texto da própria academia) */
 const M = [7 * 60, 17 * 60 + 30, 18 * 60 + 30];
 const S = [
@@ -69,80 +67,11 @@ if (!calmo) {
 }
 logo.addEventListener("click", () => { if (rodando || (!calmo && !logo.classList.contains("fim")) || calmo) return; $("#fio").style.opacity = 0; corda(1, 800, () => { $("#fio").style.opacity = ""; }, () => {}); });
 
-/* pular corda */
-const W = 760, cena = $("#cena"), palco = $("#palco"), aviso = $("#aviso"), bt = $("#pular"), atl = $("#atleta"), enf = $("#enfeite"), pa = $("#atras path"), pf = $("#frente path");
-let cel = false; const PX = 380, CHAO = 467, Y = 245, AMP = 222;
-const mede = () => { cel = innerWidth < 821; cena.setAttribute("viewBox", cel ? "150 0 460 500" : "0 0 760 500"); desenha(); };
-let ang = 0, girando = false, pulos = 0, tPulo = -1, preso = 0, ult = 0, erros = 0, raf = 0, quase = 0;
-const DUR = 640, ALT = 92;
-const altura = (t) => { const p = (t - tPulo) / DUR; return tPulo < 0 || p >= 1 || p < 0 ? 0 : ALT * 4 * p * (1 - p); };
-function desenha(t = 0) {
-  const x0 = cel ? 172 : 40, x1 = W - x0, c = Math.cos(ang), z = Math.sin(ang), h = altura(t), tr = preso ? Math.sin(t / 28) * 5 * Math.max(0, 1 - (t - preso) / 600) : 0;
-  const d = curva(x0, x1, Y, AMP, c), f = z < 0; // indo para o chão ela vem pela frente; depois do chão sobe por trás
-  (f ? pf : pa).setAttribute("d", d); (f ? pa : pf).setAttribute("d", "");
-  enf.setAttribute("transform", `translate(${PX} ${(Y + AMP * c).toFixed(1)}) scale(${(1 - .12 * z).toFixed(3)})`); enf.style.opacity = f ? 1 : .55;
-  const p = tPulo < 0 ? 1 : (t - tPulo) / DUR, am = p >= 1 && p < 1.25 ? Math.sin((p - 1) / .25 * Math.PI) * .07 : 0;
-  atl.setAttribute("transform", `translate(${tr.toFixed(1)} ${(-h).toFixed(1)}) translate(${PX} ${CHAO}) scale(${1 + am} ${1 - am}) translate(${-PX} ${-CHAO})`);
-  $("#sombra").setAttribute("rx", (70 - h * .3).toFixed(1));
-  $("#m1").setAttribute("cx", x0); $("#m2").setAttribute("cx", x1); $("#m1").setAttribute("cy", Y); $("#m2").setAttribute("cy", Y);
-}
-const periodo = () => 2000 - pulos * 70;
-function quadro(t) {
-  const dt = Math.min(40, t - ult); ult = t;
-  if (preso) { if (t - preso > 900) { preso = 0; ang = Math.PI; aviso.textContent = "Lá vem ela de novo."; } }
-  else if (girando) {
-    const a = ang; ang += dt / periodo() * 2 * Math.PI;
-    const falta = (2 * Math.PI - ang) / (2 * Math.PI) * periodo();
-    palco.classList.toggle("ja", falta < 430 && falta > 60 && tPulo < 0);
-    if (a < 2 * Math.PI && ang >= 2 * Math.PI) {
-      ang -= 2 * Math.PI; palco.classList.remove("ja");
-      if (altura(t) > 12) acertou(); else quase = t;
-    }
-    if (quase) { // 110 ms de folga para o toque atrasado
-      if (tPulo >= 0) { quase = 0; acertou(); }
-      else if (t - quase > 110) { quase = 0; erros++; ang = 0; preso = t; tPulo = -1; if (erros > 2) { para("A corda parou. Toque para tentar de novo."); preso = 0; } else aviso.textContent = "A corda pegou no pé."; } }
-  }
-  if (tPulo >= 0 && t - tPulo > DUR * 1.25) tPulo = -1;
-  desenha(t);
-  raf = girando || preso || tPulo >= 0 || ang ? requestAnimationFrame(quadro) : 0;
-}
-function para(m) { girando = false; quase = 0; ang = 0; aviso.textContent = m; bt.textContent = pulos >= 6 ? "Pular de novo" : "Começar"; palco.classList.remove("ja"); }
-function acertou() {
-  erros = 0; pulos++; abreDia(pulos - 1); aviso.textContent = `${S[pulos - 1].n}: ${S[pulos - 1].a}.`;
-  if (pulos >= 6) { para("Semana completa. Escolha o dia."); }
-}
-function toque() {
-  const t = performance.now();
-  if (!girando && !preso) { if (pulos >= 6) { pulos = 0; $$("#dias button").forEach((b) => b.classList.remove("on")); if (escolha >= 0) abreDia(escolha); }
-    girando = true; erros = 0; ang = Math.PI * 1.02; bt.textContent = "Pular"; aviso.textContent = "Lá vem a corda."; ult = t; }
-  else if (!preso && tPulo < 0) tPulo = t;
-  if (!raf) { ult = t; raf = requestAnimationFrame(quadro); }
-}
-palco.addEventListener("pointerdown", (e) => { if (e.button) return; if (e.pointerType == "mouse" || e.target.closest("button")) toque(); else inicio = [e.clientX, e.clientY, 1]; });
-let inicio = [0, 0, 0]; // no desenho, um toque curto pula; arrastar continua rolando a página
-palco.addEventListener("pointerup", (e) => { if (inicio[2] && Math.hypot(e.clientX - inicio[0], e.clientY - inicio[1]) < 14) toque(); inicio[2] = 0; });
-palco.addEventListener("pointercancel", () => { inicio[2] = 0; });
-bt.addEventListener("click", (e) => { if (e.detail === 0) toque(); }); // teclado
-new IntersectionObserver(([e]) => { if (!e.isIntersecting && girando) para("A corda está parada."); }).observe(palco);
-
-/* escolha do dia e da hora: funciona também sem jogar */
-let escolha = -1, hora = -1;
-const ol = $("#dias"); S.forEach((s, i) => { const li = document.createElement("li"); li.innerHTML = `<button type="button" aria-pressed="false" aria-label="${s.n}, ${s.a}"><span>${s.n}</span><i><em>${s.a}</em></i></button>`; ol.append(li); $("button", li).addEventListener("click", () => { abreDia(i); escolhe(i, s.h.length > 1 ? s.h.indexOf(hora) >= 0 ? hora : -1 : s.h[0]); }); });
-function abreDia(i) { $$("#dias button")[i].classList.add("on"); }
-function escolhe(i, h) {
-  escolha = i; hora = h; const s = S[i];
-  $$("#dias button").forEach((b, j) => b.setAttribute("aria-pressed", j == i));
-  const c = $("#horas"); c.innerHTML = ""; s.h.forEach((x) => { const b = document.createElement("button"); b.type = "button"; b.textContent = hm(x); b.setAttribute("aria-pressed", x == h); b.addEventListener("click", () => escolhe(i, x)); c.append(b); });
-  frase();
-}
-function frase() {
-  const s = S[escolha], a = $("#enviar"), p = s && `${s.d == 6 ? "no" : "na"} ${s.n.toLowerCase()}${hora > 0 ? `, às ${hm(hora)}` : ""}`;
-  $("#frase").textContent = s ? `Quero treinar ${s.a.toLowerCase()} ${p}.` : "Toque em um dia para ver o treino e combinar.";
-  a.dataset.zap = s ? `Olá! Vi o site da Ritmo & Força e quero treinar ${s.a.toLowerCase()} ${p}.` : "Olá! Vi o site da Ritmo & Força e quero saber dos treinos da semana."; zap(a);
-}
-frase(); mede(); addEventListener("resize", mede);
-
 /* entradas */
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("v"); io.unobserve(e.target); } }), { threshold: .15 });
 $$("[data-v]").forEach((e) => calmo ? e.classList.add("v") : io.observe(e));
 })();
+/* o que tem: os itens entram uma vez */
+;(()=>{const s=document.querySelector(".oq"),g=s&&s.querySelector(".oq__g");if(!g||!("IntersectionObserver" in window))return;s.classList.add("esp");const o=new IntersectionObserver(([e])=>{if(e.isIntersecting){o.disconnect();s.classList.remove("esp")}},{threshold:.12});o.observe(g)})();
+/* barra do topo: logo pequena depois da logo grande e menu de tela cheia no celular */
+;(()=>{const b=document.querySelector(".bx"),h=b.querySelector(".bx__h"),m=document.getElementById("bx-menu"),t=document.querySelector(".topo"),a=v=>{m.hidden=!v;h.setAttribute("aria-expanded",v);h.setAttribute("aria-label",v?"Fechar menu":"Abrir menu");document.body.style.overflow=v?"hidden":"";r()},r=()=>b.classList.toggle("on",!m.hidden||scrollY>t.offsetHeight*.6);h.addEventListener("click",()=>a(m.hidden));m.querySelectorAll("a").forEach(x=>x.addEventListener("click",()=>a(false)));addEventListener("keydown",e=>{if(e.key=="Escape"&&!m.hidden){a(false);h.focus()}});matchMedia("(min-width:901px)").addEventListener("change",e=>{if(e.matches&&!m.hidden)a(false)});addEventListener("scroll",r,{passive:true});r()})();
